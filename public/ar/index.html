@@ -130,13 +130,13 @@
         const texture=await new THREE.TextureLoader().loadAsync('/ar/default-card.png');texture.colorSpace=THREE.SRGBColorSpace;
         const paper=new THREE.Mesh(new THREE.PlaneGeometry(1,ratio),new THREE.MeshBasicMaterial({map:texture,depthWrite:false}));paper.renderOrder=-2000;root.add(paper);
         const animation=await createARAnimation(root,ratio);
-        const params=new URLSearchParams(location.search),requestedTime=Number(params.get('t')??18);let time=Number.isFinite(requestedTime)?THREE.MathUtils.clamp(requestedTime,0,63.9):18;let paused=params.has('paused');
+        const params=new URLSearchParams(location.search),requestedTime=Number(params.get('t')??18);let time=Number.isFinite(requestedTime)?THREE.MathUtils.clamp(requestedTime,0,animation.duration-.1):18;let paused=params.has('paused');
         const ui=document.createElement('div');ui.style.cssText='position:fixed;bottom:20px;left:5%;width:90%;z-index:9;color:white;font:13px sans-serif;text-align:center';
-        ui.innerHTML='<p>AR描画プレビュー（カメラ未使用）</p><input aria-label="AR再生位置" id="arTimeline" type="range" min="0" max="63.9" step="0.1" style="width:80%"><button id="arPlay" style="margin-left:12px">再生</button>';
-        document.body.appendChild(ui);const slider=ui.querySelector('input'),play=ui.querySelector('button');slider.value=time;play.textContent=paused?'再生':'停止';slider.oninput=()=>{time=Number(slider.value);paused=true;play.textContent='再生';};play.onclick=()=>{paused=!paused;play.textContent=paused?'再生':'停止';};
+        ui.innerHTML='<p>AR描画プレビュー（カメラ未使用）</p><input aria-label="AR再生位置" id="arTimeline" type="range" min="0" step="0.1" style="width:80%"><button id="arPlay" style="margin-left:12px">再生</button>';
+        document.body.appendChild(ui);const slider=ui.querySelector('input'),play=ui.querySelector('button');slider.max=animation.duration-.1;slider.value=time;play.textContent=paused?'再生':'停止';slider.oninput=()=>{time=Number(slider.value);paused=true;play.textContent='再生';};play.onclick=()=>{paused=!paused;play.textContent=paused?'再生':'停止';};
         const resize=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.position.set(1.0,-1.65,1.8).multiplyScalar(innerWidth<700?1.6:1);camera.lookAt(0,0,.1);camera.updateProjectionMatrix();};addEventListener('resize',resize);resize();
-        setState('tracking','AR PREVIEW · 64s');const clock=new THREE.Clock();
-        renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.1);if(!paused)time=(time+dt)%64;root.position.x=.05*Math.sin(time*.2);animation.update(time);slider.value=time;renderer.render(scene,camera);});
+        setState('tracking',`AR PREVIEW · ${animation.duration}s`);const clock=new THREE.Clock();
+        renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.1);if(!paused)time=(time+dt)%animation.duration;root.position.x=.05*Math.sin(time*.2);animation.update(time);slider.value=time;renderer.render(scene,camera);});
       };
 
       const start = async () => {

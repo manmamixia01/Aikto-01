@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
+import {ANIMATION_DURATION} from '../src/animation/card-scene.js';
 import {createStarshipSequence} from '../src/animation/starship.js';
 import {createLunarPortal} from '../src/animation/lunar-portal.js';
 
@@ -31,7 +32,7 @@ assert.ok(new THREE.Box3().setFromObject(launch.booster).max.y<0,'detached boost
 assert.equal(launch.booster.userData.fade,1,'booster stays opaque until it is submerged');
 const snapshot=()=>JSON.stringify([launch.ship.position,launch.ship.scale,launch.ship.quaternion,portal.doors.map(d=>d.position),portal.world.visible]);
 launch.update(11);portal.update(18);const expected=snapshot();launch.update(2);portal.update(0);launch.update(11);portal.update(18);assert.equal(snapshot(),expected,'backward seeking reproduces the scene');
-for(let t=0;t<64;t+=.2){launch.update(t);portal.update(t);scene.updateMatrixWorld(true);scene.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite),'finite transforms throughout loop'));}
+for(let t=0;t<ANIMATION_DURATION;t+=.2){launch.update(t);portal.update(t);scene.updateMatrixWorld(true);scene.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite),'finite transforms throughout loop'));}
 const bytes=fs.readFileSync(new URL('../public/animation/assets/transmitter.glb',import.meta.url));
 const json=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
 const gold=json.materials.find(m=>m.name.includes('ochre'))?.pbrMetallicRoughness?.baseColorFactor;

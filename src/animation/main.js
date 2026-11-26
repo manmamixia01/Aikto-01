@@ -1,4 +1,4 @@
-import {createCardAnimation} from './card-scene.js';
+import {createCardAnimation,ANIMATION_DURATION} from './card-scene.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-const $=id=>document.getElementById(id), DURATION=64;
+const $=id=>document.getElementById(id), DURATION=ANIMATION_DURATION;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const clamp=THREE.MathUtils.clamp;
 function label(text,parent,position,size=.19,color='#a2b5bd'){
@@ -29,26 +29,24 @@ const fill=new THREE.PointLight('#ffb461',8,14,2);fill.position.set(-4,1,3);scen
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.22,.4,3.0);composer.addPass(bloom);composer.addPass(new OutputPass());
 let animation;
 async function init(){
-  animation=await createCardAnimation();scene.add(animation.root);
+  animation=await createCardAnimation();scene.add(animation.root);$('timeline').max=DURATION-.001;
   label('91 mm',animation.card,V(0,.04,3.03),.19);label('55 mm',animation.card,V(-4.95,.04,0),.19);label('AKITO / 01',animation.card,V(3.4,.06,2.4),.12);
   $('loading').hidden=true;ready=true;seek(Number(new URL(location.href).searchParams.get('t'))||0);if(new URL(location.href).searchParams.has('paused'))playing=false;syncPlay();
-  window.animationPreview={seek, setPlaying:value=>{playing=value;syncPlay();},getState:()=>({time,ready,playing,autoCamera,assets:4,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}),duration:DURATION};
+  window.animationPreview={seek, setPlaying:value=>{playing=value;syncPlay();},getState:()=>({time,ready,playing,autoCamera,assets:3,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}),duration:DURATION};
 }
 let time=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,ready=false,autoCamera=true,last=performance.now();
 const chapters=[
  {start:0,title:'重力の、その先へ。',description:'SUPER HEAVY → STARSHIP',label:'打ち上げ'},
  {start:10,title:'月へ、エネルギーを。',description:'HELIOS N1 / LUNAR POWER TRANSMISSION',label:'衛星・受光'},
- {start:22,title:'手の動きを、かたちに。',description:'HAND → SKELETON',label:'手・骨格'},
- {start:32,title:'あなたの手から、生まれる。',description:'KINETICFIT / PERSONALIZED KEYBOARD',label:'キーボード'},
- {start:42,title:'飛び立つための、構造。',description:'BIRDMAN / PLATFORM ASSEMBLY',label:'足場'},
- {start:51,title:'つくる。その先へ飛ぶ。',description:'BIRDMAN / GLIDER FLIGHT',label:'飛行'}
+ {start:22,title:'飛び立つための、構造。',description:'BIRDMAN / PLATFORM ASSEMBLY',label:'足場'},
+ {start:31,title:'つくる。その先へ飛ぶ。',description:'BIRDMAN / GLIDER FLIGHT',label:'飛行'}
 ];
 let chapterIndex=-1;
 function update(t){
-  const c=chapters.findLastIndex(c=>t>=c.start);if(c!==chapterIndex){chapterIndex=c;$('chapter-number').textContent=`0${c+1} / 06`;$('chapter-title').textContent=chapters[c].title;$('chapter-description').textContent=chapters[c].description;document.querySelectorAll('[data-time]').forEach((b,i)=>{b.classList.toggle('active',i===c);b.setAttribute('aria-current',i===c?'step':'false');});}
+  const c=chapters.findLastIndex(c=>t>=c.start);if(c!==chapterIndex){chapterIndex=c;$('chapter-number').textContent=`0${c+1} / ${String(chapters.length).padStart(2,'0')}`;$('chapter-title').textContent=chapters[c].title;$('chapter-description').textContent=chapters[c].description;document.querySelectorAll('[data-time]').forEach((b,i)=>{b.classList.toggle('active',i===c);b.setAttribute('aria-current',i===c?'step':'false');});}
   animation.update(t);
   if(autoCamera){const mobile=innerWidth<700;const angle=.52+Math.sin(t/DURATION*Math.PI*2)*.09;const distance=mobile?31.5:18.5;camera.position.set(Math.sin(angle)*distance,mobile?18.5:12.2,Math.cos(angle)*distance);controls.target.set(0,mobile?-1:.55,0);camera.lookAt(controls.target);}else controls.update();
-  $('timeline').value=t;$('timeline').style.setProperty('--progress',`${t/DURATION*100}%`);$('time-label').textContent=`${String(Math.floor(t)).padStart(2,'0')} / 64 s`;
+  $('timeline').value=t;$('timeline').style.setProperty('--progress',`${t/DURATION*100}%`);$('time-label').textContent=`${String(Math.floor(t)).padStart(2,'0')} / ${DURATION} s`;
 }
 function seek(t){time=clamp(t,0,DURATION-.001);if(ready)update(time);}
 function syncPlay(){$('play').textContent=playing?'一時停止':'再生';$('play').setAttribute('aria-label',playing?'一時停止':'再生');$('play').setAttribute('aria-pressed',String(playing));}
